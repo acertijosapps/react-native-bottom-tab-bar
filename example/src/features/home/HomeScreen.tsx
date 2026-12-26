@@ -16,7 +16,7 @@ const HomeScreen = ({ navigation }: HomeScreenProps): React.JSX.Element => (
     >
         <InfoCard
             title="Tab activa"
-            description="El icono entra en una píldora con el color de acento y una animación ZoomIn."
+            description="El icono entra en una píldora de acento con ZoomIn; con la barra flotante, también la etiqueta."
         />
         <InfoCard
             title="Tabs inactivas"
