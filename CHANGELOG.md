@@ -6,6 +6,21 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+### Added
+
+- `isActiveLabelVisible`: la tab activa muestra también su etiqueta, en `onAccent`.
+- `isFloating`: la barra flota sobre el contenido, sin reservar su alto ni pintar la banda de `background`.
+- `layout`: geometría de la barra, separación entre botones, tamaño del icono y píldora por icono o por botón (`activeIndicator`).
+- `labelStyle`: `fontSize`, `lineHeight` y `letterSpacing` de las etiquetas.
+- `shadow`: desplazamiento, radio, opacidad y `elevation` de la sombra.
+- Tipos exportados `BottomTabBarLayout`, `BottomTabBarLabelStyle` y `BottomTabBarShadow`.
+
+### Fixed
+
+- `useBottomTabBarHeight()` devuelve el alto real de la barra (incluye el safe-area) y `0` en las pantallas que la ocultan con `tabBarStyle`. Antes devolvía la estimación de bottom-tabs, menor que la barra: revisa los espaciados que dependan de ese valor.
+
 ## [1.1.0] - 2026-11-01
 
 ### Added
