@@ -2,9 +2,13 @@ import { defaultColors } from '../../styles';
 import {
     isNodeEmpty,
     isStyleHidden,
+    isTabBarStyleHidden,
     mergeColors,
     resolveBadgeText,
+    resolveBottomPadding,
+    resolveLayout,
     resolveRepeatedPressBehavior,
+    resolveShadow,
     resolveTabLabel,
     shouldHideTabBar,
     shouldNavigateOnPress,
@@ -92,6 +96,65 @@ describe('mergeColors', () => {
     });
 });
 
+describe('resolveLayout', () => {
+    const defaultLayout = {
+        barWidth: '96%',
+        barPadding: 2.5,
+        barRadius: 18,
+        barBorderWidth: 1,
+        itemGap: 0,
+        activeIndicator: 'icon',
+        itemActiveRadius: 12,
+        iconSize: 22,
+        iconLabelGap: 2,
+    };
+
+    it('returns the 1.1.0 geometry without overrides', () => {
+        const layout = resolveLayout();
+
+        expect(layout).toEqual(defaultLayout);
+    });
+
+    it('keeps the defaults for the keys that are not overridden', () => {
+        const layout = resolveLayout({ barMargin: 16, barHeight: 64, activeIndicator: 'item' });
+
+        expect(layout).toEqual({
+            ...defaultLayout,
+            barMargin: 16,
+            barHeight: 64,
+            activeIndicator: 'item',
+        });
+    });
+});
+
+describe('resolveShadow', () => {
+    it('returns the 1.1.0 shadow without overrides', () => {
+        const shadow = resolveShadow();
+
+        expect(shadow).toEqual({ offsetX: 0, offsetY: 6, radius: 12, opacity: 0.12, elevation: 9 });
+    });
+
+    it('only changes the overridden keys', () => {
+        const shadow = resolveShadow({ opacity: 0.5 });
+
+        expect(shadow).toEqual({ offsetX: 0, offsetY: 6, radius: 12, opacity: 0.5, elevation: 9 });
+    });
+});
+
+describe('resolveBottomPadding', () => {
+    it.each([
+        [{ insetBottom: 34, isFloating: false }, 34],
+        [{ insetBottom: 0, barMargin: 16, isFloating: false }, 0],
+        [{ insetBottom: 0, barMargin: 16, isFloating: true }, 16],
+        [{ insetBottom: 34, barMargin: 16, isFloating: true }, 34],
+        [{ insetBottom: 24, isFloating: true }, 24],
+    ])('resolves %o to %s', (input, expected) => {
+        const padding = resolveBottomPadding(input);
+
+        expect(padding).toBe(expected);
+    });
+});
+
 describe('isStyleHidden', () => {
     it.each([
         ['undefined style', undefined, false],
@@ -131,6 +194,18 @@ describe('shouldShowLabel', () => {
         [{ tabBarLabelVisibilityMode: 'unlabeled' as const }, false],
     ])('%o returns %s', (options, expected) => {
         expect(shouldShowLabel(options)).toBe(expected);
+    });
+});
+
+describe('isTabBarStyleHidden', () => {
+    it.each([
+        [{ tabBarStyle: { display: 'none' as const } }, true],
+        [{ tabBarStyle: { height: 80 } }, false],
+        [{}, false],
+    ])('resolves %o to %s', (options, expected) => {
+        const isHidden = isTabBarStyleHidden(options);
+
+        expect(isHidden).toBe(expected);
     });
 });
 

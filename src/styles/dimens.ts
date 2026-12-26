@@ -3,6 +3,7 @@ export const dimens = {
     barPadding: 2.5,
     barRadius: 18,
     barBorderWidth: 1,
+    itemGap: 0,
     itemPaddingVertical: 5,
     itemActivePaddingHorizontal: 18,
     itemActivePaddingVertical: 14,
