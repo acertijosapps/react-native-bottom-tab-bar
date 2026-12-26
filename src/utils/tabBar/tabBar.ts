@@ -4,8 +4,15 @@ import { StyleSheet } from 'react-native';
 
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 
-import { defaultColors } from '../../styles';
-import type { BottomTabBarColors, ResolvedBottomTabBarColors } from '../interfaces';
+import { defaultColors, dimens } from '../../styles';
+import type {
+    BottomTabBarColors,
+    BottomTabBarLayout,
+    BottomTabBarShadow,
+    ResolvedBottomTabBarColors,
+    ResolvedBottomTabBarLayout,
+    ResolvedBottomTabBarShadow,
+} from '../interfaces';
 
 type TabLabelOptions = Pick<BottomTabNavigationOptions, 'title' | 'tabBarLabel'>;
 
@@ -20,6 +27,12 @@ type TabBarVisibilityOptions = Pick<
     BottomTabNavigationOptions,
     'tabBarStyle' | 'tabBarHideOnKeyboard'
 >;
+
+type BottomPaddingInput = {
+    insetBottom: number;
+    barMargin?: number;
+    isFloating: boolean;
+};
 
 export type RepeatedPressBehavior = {
     scrollToTop: boolean;
@@ -56,6 +69,34 @@ export const mergeColors = (
     ...overrides,
 });
 
+export const resolveLayout = (overrides?: BottomTabBarLayout): ResolvedBottomTabBarLayout => ({
+    barWidth: dimens.barWidth,
+    barPadding: dimens.barPadding,
+    barRadius: dimens.barRadius,
+    barBorderWidth: dimens.barBorderWidth,
+    itemGap: dimens.itemGap,
+    activeIndicator: 'icon',
+    itemActiveRadius: dimens.itemActiveRadius,
+    iconSize: dimens.iconSize,
+    iconLabelGap: dimens.iconLabelGap,
+    ...overrides,
+});
+
+export const resolveShadow = (overrides?: BottomTabBarShadow): ResolvedBottomTabBarShadow => ({
+    offsetX: dimens.shadowOffsetWidth,
+    offsetY: dimens.shadowOffsetHeight,
+    radius: dimens.shadowRadius,
+    opacity: dimens.shadowOpacity,
+    elevation: dimens.elevation,
+    ...overrides,
+});
+
+export const resolveBottomPadding = ({
+    insetBottom,
+    barMargin = 0,
+    isFloating,
+}: BottomPaddingInput): number => (isFloating ? Math.max(insetBottom, barMargin) : insetBottom);
+
 export const isStyleHidden = (style: StyleProp<ViewStyle>): boolean =>
     StyleSheet.flatten(style)?.display === 'none';
 
@@ -65,12 +106,15 @@ export const isNodeEmpty = (node: ReactNode): boolean =>
 export const shouldShowLabel = (options: LabelVisibilityOptions): boolean =>
     options.tabBarShowLabel !== false && options.tabBarLabelVisibilityMode !== 'unlabeled';
 
+export const isTabBarStyleHidden = (
+    options: Pick<BottomTabNavigationOptions, 'tabBarStyle'>,
+): boolean => isStyleHidden(options.tabBarStyle as StyleProp<ViewStyle>);
+
 export const shouldHideTabBar = (
     options: TabBarVisibilityOptions,
     isKeyboardShown: boolean,
 ): boolean =>
-    isStyleHidden(options.tabBarStyle as StyleProp<ViewStyle>) ||
-    (options.tabBarHideOnKeyboard === true && isKeyboardShown);
+    isTabBarStyleHidden(options) || (options.tabBarHideOnKeyboard === true && isKeyboardShown);
 
 export const resolveBadgeText = (badge?: number | string): string | null =>
     badge === undefined ? null : String(badge);

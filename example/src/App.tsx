@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 
+import { FloatingBarProvider } from '@/context/floatingBar';
 import { PaletteProvider, usePalette } from '@/context/palette';
 import { SwipeProvider } from '@/context/swipe';
 
@@ -20,10 +21,12 @@ const App = (): React.JSX.Element => (
         <SafeAreaProvider>
             <PaletteProvider>
                 <SwipeProvider>
-                    <ThemedNavigationContainer>
-                        <AppTabs />
-                    </ThemedNavigationContainer>
-                    <ThemedStatusBar />
+                    <FloatingBarProvider>
+                        <ThemedNavigationContainer>
+                            <AppTabs />
+                        </ThemedNavigationContainer>
+                        <ThemedStatusBar />
+                    </FloatingBarProvider>
                 </SwipeProvider>
             </PaletteProvider>
         </SafeAreaProvider>

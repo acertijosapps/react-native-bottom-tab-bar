@@ -4,12 +4,19 @@ import { usePalette } from '@/context/palette';
 
 import { dimens } from '@/styles';
 
-export type SwipeToggleProps = {
+export type SettingToggleProps = {
+    title: string;
+    description: string;
     isEnabled: boolean;
     onValueChange: (isEnabled: boolean) => void;
 };
 
-const SwipeToggle = ({ isEnabled, onValueChange }: SwipeToggleProps): React.JSX.Element => {
+const SettingToggle = ({
+    title,
+    description,
+    isEnabled,
+    onValueChange,
+}: SettingToggleProps): React.JSX.Element => {
     const { palette } = usePalette();
 
     return (
@@ -21,13 +28,13 @@ const SwipeToggle = ({ isEnabled, onValueChange }: SwipeToggleProps): React.JSX.
             }}
         >
             <View style={styles.texts}>
-                <Text style={{ ...styles.title, color: palette.text }}>Swipe entre tabs</Text>
+                <Text style={{ ...styles.title, color: palette.text }}>{title}</Text>
                 <Text style={{ ...styles.description, color: palette.textMuted }}>
-                    Prop isSwipeEnabled de SwipeableTabScreen (desactivada por default).
+                    {description}
                 </Text>
             </View>
             <Switch
-                accessibilityLabel="Swipe entre tabs"
+                accessibilityLabel={title}
                 value={isEnabled}
                 trackColor={{ true: palette.accent, false: palette.border }}
                 onValueChange={onValueChange}
@@ -59,4 +66,4 @@ const styles = StyleSheet.create({
     },
 });
 
-export default SwipeToggle;
+export default SettingToggle;
