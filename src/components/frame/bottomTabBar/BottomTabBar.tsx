@@ -1,22 +1,33 @@
-import { Fragment, useEffect, useMemo } from 'react';
+import { Fragment, useContext, useEffect, useMemo } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 
 import type {
     BottomTabBarButtonProps,
     BottomTabBarProps as NavigationBottomTabBarProps,
 } from '@react-navigation/bottom-tabs';
+import { BottomTabBarHeightCallbackContext } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsKeyboardShown } from '../../../hooks/useIsKeyboardShown';
 import { clearHiddenRouteKeys, setHiddenRouteKeys } from '../../../store/hiddenTabs';
 import { dimens } from '../../../styles';
-import type { BottomTabBarColors } from '../../../utils/interfaces';
+import type {
+    BottomTabBarColors,
+    BottomTabBarLabelStyle,
+    BottomTabBarLayout,
+    BottomTabBarShadow,
+} from '../../../utils/interfaces';
 import {
     isNodeEmpty,
     isStyleHidden,
+    isTabBarStyleHidden,
     mergeColors,
     resolveBadgeText,
+    resolveBottomPadding,
+    resolveLayout,
     resolveRepeatedPressBehavior,
+    resolveShadow,
     resolveTabLabel,
     shouldHideTabBar,
     shouldNavigateOnPress,
@@ -29,6 +40,11 @@ export type BottomTabBarProps = NavigationBottomTabBarProps & {
     colors?: Partial<BottomTabBarColors>;
     labelFontFamily?: string;
     animationDuration?: number;
+    isActiveLabelVisible?: boolean;
+    isFloating?: boolean;
+    layout?: BottomTabBarLayout;
+    labelStyle?: BottomTabBarLabelStyle;
+    shadow?: BottomTabBarShadow;
 };
 
 const BottomTabBar = ({
@@ -38,13 +54,24 @@ const BottomTabBar = ({
     colors,
     labelFontFamily,
     animationDuration = dimens.selectAnimationMs,
+    isActiveLabelVisible = false,
+    isFloating = false,
+    layout,
+    labelStyle,
+    shadow,
 }: BottomTabBarProps): React.JSX.Element | null => {
     const insets = useSafeAreaInsets();
     const isKeyboardShown = useIsKeyboardShown();
+    const onHeightChange = useContext(BottomTabBarHeightCallbackContext);
 
     const palette = useMemo(() => mergeColors(colors), [colors]);
+    const barLayout = useMemo(() => resolveLayout(layout), [layout]);
+    const barShadow = useMemo(() => resolveShadow(shadow), [shadow]);
 
     const focusedOptions = descriptors[state.routes[state.index].key].options;
+    const isItemFilled = barLayout.activeIndicator === 'item';
+    const isBarStyleHidden = isTabBarStyleHidden(focusedOptions);
+    const isHidden = shouldHideTabBar(focusedOptions, isKeyboardShown);
 
     const tabs = state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
@@ -55,7 +82,7 @@ const BottomTabBar = ({
         const icon = options.tabBarIcon?.({
             focused: isFocused,
             color,
-            size: dimens.iconSize,
+            size: barLayout.iconSize,
         });
 
         if (isStyleHidden(options.tabBarItemStyle)) {
@@ -85,7 +112,7 @@ const BottomTabBar = ({
             accessibilityLabel: options.tabBarAccessibilityLabel ?? label,
             accessibilityValue: badge === null ? undefined : { text: badge },
             testID: options.tabBarButtonTestID,
-            style: styles.item,
+            style: isItemFilled ? styles.itemStretched : styles.item,
             onPress: handlePress,
             onLongPress: handleLongPress,
             children: (
@@ -97,6 +124,9 @@ const BottomTabBar = ({
                     colors={palette}
                     isFocused={isFocused}
                     isLabelVisible={shouldShowLabel(options)}
+                    isActiveLabelVisible={isActiveLabelVisible}
+                    layout={barLayout}
+                    labelStyle={labelStyle}
                     animationDuration={animationDuration}
                     labelFontFamily={labelFontFamily}
                     allowFontScaling={options.tabBarAllowFontScaling}
@@ -123,27 +153,58 @@ const BottomTabBar = ({
 
     useEffect(() => () => clearHiddenRouteKeys(state.key), [state.key]);
 
-    if (shouldHideTabBar(focusedOptions, isKeyboardShown)) {
+    useEffect(() => {
+        if (isBarStyleHidden) {
+            onHeightChange?.(0);
+        }
+    }, [isBarStyleHidden, onHeightChange]);
+
+    const handleLayout = (event: LayoutChangeEvent) => {
+        onHeightChange?.(event.nativeEvent.layout.height);
+    };
+
+    if (isHidden) {
         return null;
     }
 
+    const { barMargin } = barLayout;
+    const barWidth = barMargin === undefined ? barLayout.barWidth : '100%';
+
     return (
         <View
+            pointerEvents={isFloating ? 'box-none' : 'auto'}
             style={{
                 ...styles.container,
-                paddingBottom: insets.bottom,
-                paddingLeft: insets.left,
-                paddingRight: insets.right,
-                backgroundColor: palette.background,
+                ...(isFloating ? styles.floating : { backgroundColor: palette.background }),
+                paddingBottom: resolveBottomPadding({
+                    insetBottom: insets.bottom,
+                    barMargin,
+                    isFloating,
+                }),
+                paddingLeft: insets.left + (barMargin ?? 0),
+                paddingRight: insets.right + (barMargin ?? 0),
             }}
+            onLayout={handleLayout}
         >
             <View
                 accessibilityRole="tablist"
                 style={{
                     ...styles.bar,
+                    ...(isItemFilled ? styles.barStretched : styles.barCentered),
+                    gap: barLayout.itemGap,
+                    width: barWidth,
+                    maxWidth: barLayout.barMaxWidth,
+                    minHeight: barLayout.barHeight,
+                    padding: barLayout.barPadding,
+                    borderRadius: barLayout.barRadius,
+                    borderWidth: barLayout.barBorderWidth,
                     borderColor: palette.border,
                     backgroundColor: palette.surface,
                     shadowColor: palette.shadow,
+                    shadowOpacity: barShadow.opacity,
+                    shadowRadius: barShadow.radius,
+                    shadowOffset: { width: barShadow.offsetX, height: barShadow.offsetY },
+                    elevation: barShadow.elevation,
                 }}
             >
                 {tabs.map((tab) => (
@@ -158,23 +219,31 @@ const styles = StyleSheet.create({
     container: {
         alignItems: 'center',
     },
+    floating: {
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
     bar: {
         flexDirection: 'row',
+    },
+    barCentered: {
         alignItems: 'center',
-        width: dimens.barWidth,
-        padding: dimens.barPadding,
-        borderRadius: dimens.barRadius,
-        borderWidth: dimens.barBorderWidth,
-        shadowOpacity: dimens.shadowOpacity,
-        shadowRadius: dimens.shadowRadius,
-        shadowOffset: { width: dimens.shadowOffsetWidth, height: dimens.shadowOffsetHeight },
-        elevation: dimens.elevation,
+    },
+    barStretched: {
+        alignItems: 'stretch',
     },
     item: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
         paddingVertical: dimens.itemPaddingVertical,
+    },
+    itemStretched: {
+        flex: 1,
+        alignItems: 'stretch',
+        justifyContent: 'center',
     },
 });
 

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useFloatingBar } from '@/context/floatingBar';
 import { usePalette } from '@/context/palette';
 
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dimens } from '@/styles';
@@ -20,6 +22,8 @@ const ScreenContainer = ({
 }: ScreenContainerProps): React.JSX.Element => {
     const insets = useSafeAreaInsets();
     const { palette } = usePalette();
+    const { isFloatingBar } = useFloatingBar();
+    const tabBarHeight = useBottomTabBarHeight();
 
     return (
         <View style={{ ...styles.container, backgroundColor: palette.background }}>
@@ -27,6 +31,7 @@ const ScreenContainer = ({
                 contentContainerStyle={{
                     ...styles.content,
                     paddingTop: insets.top + dimens.spacingXl,
+                    paddingBottom: (isFloatingBar ? tabBarHeight : 0) + dimens.spacingXl,
                 }}
             >
                 <Text style={{ ...styles.title, color: palette.text }}>{title}</Text>
@@ -44,7 +49,6 @@ const styles = StyleSheet.create({
     content: {
         gap: dimens.spacingMd,
         paddingHorizontal: dimens.spacingXl,
-        paddingBottom: dimens.spacingXl,
     },
     title: {
         fontSize: dimens.titleFontSize,

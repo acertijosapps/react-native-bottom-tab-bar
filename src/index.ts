@@ -3,4 +3,9 @@ export { BottomTabBar } from './components/frame/bottomTabBar';
 export type { SwipeableTabScreenProps } from './components/frame/swipeableTabScreen';
 export { SwipeableTabScreen } from './components/frame/swipeableTabScreen';
 export { defaultColors } from './styles';
-export type { BottomTabBarColors } from './utils/interfaces';
+export type {
+    BottomTabBarColors,
+    BottomTabBarLabelStyle,
+    BottomTabBarLayout,
+    BottomTabBarShadow,
+} from './utils/interfaces';
